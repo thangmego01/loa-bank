@@ -26,7 +26,6 @@ jobs:
         run: |
           mkdir -p app/src/main/java/com/loabank/app
           cp app/src/main/java/com/loabank/app/BankNotificationListener.kt /tmp/BankNotificationListener.kt 2>/dev/null || true
-          cp app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml 2>/dev/null || true
 
           cat << 'EOF' > gradle.properties
           android.useAndroidX=true
@@ -87,11 +86,34 @@ jobs:
           }
           EOF
 
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <queries>
+                  <intent>
+                      <action android:name="android.intent.action.TTS_SERVICE" />
+                  </intent>
+              </queries>
+
+              <application
+                  android:allowBackup="false"
+                  android:label="Loa Bank">
+
+                  <service
+                      android:name=".BankNotificationListener"
+                      android:exported="true"
+                      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+                      <intent-filter>
+                          <action android:name="android.service.notification.NotificationListenerService" />
+                      </intent-filter>
+                  </service>
+              </application>
+          </manifest>
+          EOF
+
           if [ -f /tmp/BankNotificationListener.kt ]; then
             cp /tmp/BankNotificationListener.kt app/src/main/java/com/loabank/app/BankNotificationListener.kt
-          fi
-          if [ -f /tmp/AndroidManifest.xml ]; then
-            cp /tmp/AndroidManifest.xml app/src/main/AndroidManifest.xml
           fi
 
           if [ ! -f "./gradlew" ]; then
