@@ -28,6 +28,11 @@ jobs:
           cp app/src/main/java/com/loabank/app/BankNotificationListener.kt /tmp/BankNotificationListener.kt 2>/dev/null || true
           cp app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml 2>/dev/null || true
 
+          cat << 'EOF' > gradle.properties
+          android.useAndroidX=true
+          android.nonTransitiveRClass=true
+          EOF
+
           cat << 'EOF' > settings.gradle
           pluginManagement {
               repositories {
