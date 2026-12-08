@@ -25,10 +25,14 @@ jobs:
       - name: Prepare Android project
         run: |
           mkdir -p app/src/main/java/com/loabank/app
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
+          mkdir -p app/src/main/res/values
 
           cat << 'EOF' > gradle.properties
           android.useAndroidX=true
           android.nonTransitiveRClass=true
+          org.gradle.jvmargs=-Xmx2048m
           EOF
 
           cat << 'EOF' > settings.gradle
@@ -79,12 +83,18 @@ jobs:
               kotlinOptions {
                   jvmTarget = '17'
               }
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                  }
+              }
           }
           dependencies {
               implementation 'androidx.core:core-ktx:1.12.0'
           }
           EOF
 
+          # ---------- AndroidManifest ----------
           cat << 'EOF' > app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -98,6 +108,8 @@ jobs:
               <application
                   android:allowBackup="false"
                   android:label="Loa Bank"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher"
                   android:supportsRtl="true"
                   android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
 
@@ -122,6 +134,95 @@ jobs:
           </manifest>
           EOF
 
+          # ---------- Icon vector: loa phát ra $$$ ----------
+          cat << 'EOF' > app/src/main/res/drawable/ic_loa_bank.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <!-- Nền tròn xanh -->
+              <path
+                  android:fillColor="#0A7A3F"
+                  android:pathData="M54,0 A54,54 0 1,1 53.99,0 Z" />
+              <!-- Còi loa -->
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M30,42 L30,66 L42,66 L58,78 L58,30 L42,42 Z" />
+              <!-- Sóng âm 1 -->
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M66,42 Q72,54 66,66 L70,68 Q77,54 70,40 Z" />
+              <!-- Sóng âm 2 -->
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M74,36 Q82,54 74,72 L78,74 Q87,54 78,34 Z" />
+              <!-- Dấu $ thứ nhất -->
+              <path
+                  android:fillColor="#FFD700"
+                  android:pathData="M80,60 L82,60 L82,64 L84,64 L84,68 L82,68 L82,72 L80,72 L80,68 L76,68 L76,64 L80,64 Z" />
+              <!-- Dấu $ thứ hai -->
+              <path
+                  android:fillColor="#FFD700"
+                  android:pathData="M88,48 L90,48 L90,52 L92,52 L92,56 L90,56 L90,60 L88,60 L88,56 L84,56 L84,52 L88,52 Z" />
+              <!-- Dấu $ thứ ba -->
+              <path
+                  android:fillColor="#FFD700"
+                  android:pathData="M84,72 L86,72 L86,76 L88,76 L88,80 L86,80 L86,84 L84,84 L84,80 L80,80 L80,76 L84,76 Z" />
+          </vector>
+          EOF
+
+          # ---------- Mipmap trỏ đến icon ----------
+          cat << 'EOF' > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_loa_bank" />
+              <foreground android:drawable="@drawable/ic_loa_bank" />
+          </adaptive-icon>
+          EOF
+
+          # Icon dự phòng cho API < 26
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="48dp"
+              android:height="48dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:fillColor="#0A7A3F"
+                  android:pathData="M54,0 A54,54 0 1,1 53.99,0 Z" />
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M30,42 L30,66 L42,66 L58,78 L58,30 L42,42 Z" />
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M66,42 Q72,54 66,66 L70,68 Q77,54 70,40 Z" />
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M74,36 Q82,54 74,72 L78,74 Q87,54 78,34 Z" />
+              <path
+                  android:fillColor="#FFD700"
+                  android:pathData="M80,60 L82,60 L82,64 L84,64 L84,68 L82,68 L82,72 L80,72 L80,68 L76,68 L76,64 L80,64 Z" />
+              <path
+                  android:fillColor="#FFD700"
+                  android:pathData="M88,48 L90,48 L90,52 L92,52 L92,56 L90,56 L90,60 L88,60 L88,56 L84,56 L84,52 L88,52 Z" />
+              <path
+                  android:fillColor="#FFD700"
+                  android:pathData="M84,72 L86,72 L86,76 L88,76 L88,80 L86,80 L86,84 L84,84 L84,80 L80,80 L80,76 L84,76 Z" />
+          </vector>
+          EOF
+
+          # ---------- Strings ----------
+          cat << 'EOF' > app/src/main/res/values/strings.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">Loa Bank</string>
+          </resources>
+          EOF
+
+          # ---------- MainActivity ----------
           cat << 'EOF' > app/src/main/java/com/loabank/app/MainActivity.kt
           package com.loabank.app
 
@@ -138,29 +239,120 @@ jobs:
                   super.onCreate(savedInstanceState)
                   val layout = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
-                      setPadding(64, 64, 64, 64)
+                      setPadding(64, 120, 64, 64)
+                  }
+                  val title = TextView(this).apply {
+                      text = "🔊 LOA BANK 💰"
+                      textSize = 28f
+                      setPadding(0, 0, 0, 24)
                   }
                   val tv = TextView(this).apply {
-                      text = "Loa Bank đang hoạt động ngầm.\nHãy cấp quyền đọc thông báo để app đọc tiền vào."
-                      textSize = 18f
+                      text = "Ứng dụng đang chạy ngầm.\n\n" +
+                             "Khi có tiền vào tài khoản, Loa Bank sẽ đọc to:\n" +
+                             "\"Bạn đã nhận một trăm nghìn đồng\"\n\n" +
+                             "Hãy cấp quyền đọc thông báo để app hoạt động."
+                      textSize = 16f
                       setPadding(0, 0, 0, 32)
                   }
                   val btn = Button(this).apply {
-                      text = "Bật quyền đọc thông báo"
+                      text = "🔔 Bật quyền đọc thông báo"
                       setOnClickListener {
                           startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                       }
                   }
+                  val btnTest = Button(this).apply {
+                      text = "🔊 Nghe thử"
+                      setOnClickListener {
+                          BankNotificationListener.speakTest(this@MainActivity)
+                      }
+                  }
+                  layout.addView(title)
                   layout.addView(tv)
                   layout.addView(btn)
+                  layout.addView(btnTest)
                   setContentView(layout)
               }
           }
           EOF
 
+          # ---------- Chuyển số thành chữ tiếng Việt ----------
+          cat << 'EOF' > app/src/main/java/com/loabank/app/NumberToWords.kt
+          package com.loabank.app
+
+          object NumberToWords {
+              private val DIGITS = arrayOf(
+                  "không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"
+              )
+
+              fun toVietnamese(number: Long): String {
+                  if (number == 0L) return "không"
+                  if (number < 0) return "âm " + toVietnamese(-number)
+
+                  val groups = mutableListOf<Int>() // mỗi nhóm 3 chữ số
+                  var n = number
+                  while (n > 0) {
+                      groups.add((n % 1000).toInt())
+                      n /= 1000
+                  }
+
+                  val scales = arrayOf("", "nghìn", "triệu", "tỷ", "nghìn tỷ", "triệu tỷ", "tỷ tỷ")
+                  val parts = mutableListOf<String>()
+
+                  for (i in groups.indices.reversed()) {
+                      val g = groups[i]
+                      if (g == 0) continue
+                      val words = readGroup(g, needFull = parts.isNotEmpty())
+                      val scale = scales.getOrElse(i) { "" }
+                      parts.add((words + " " + scale).trim())
+                  }
+
+                  return parts.joinToString(" ").replace(Regex("\\s+"), " ").trim()
+              }
+
+              private fun readGroup(num: Int, needFull: Boolean): String {
+                  val hundred = num / 100
+                  val ten = (num % 100) / 10
+                  val unit = num % 10
+                  val sb = StringBuilder()
+
+                  if (hundred > 0 || needFull) {
+                      sb.append(DIGITS[hundred]).append(" trăm")
+                  }
+                  if (ten > 1) {
+                      if (sb.isNotEmpty()) sb.append(" ")
+                      sb.append(DIGITS[ten]).append(" mươi")
+                      when (unit) {
+                          1 -> sb.append(" mốt")
+                          4 -> sb.append(" tư")
+                          5 -> sb.append(" lăm")
+                          0 -> { /* không thêm */ }
+                          else -> sb.append(" ").append(DIGITS[unit])
+                      }
+                  } else if (ten == 1) {
+                      if (sb.isNotEmpty()) sb.append(" ")
+                      sb.append("mười")
+                      when (unit) {
+                          5 -> sb.append(" lăm")
+                          0 -> { /* không thêm */ }
+                          else -> sb.append(" ").append(DIGITS[unit])
+                      }
+                  } else {
+                      // ten == 0
+                      if (unit > 0) {
+                          if (sb.isNotEmpty()) sb.append(" lẻ ")
+                          sb.append(DIGITS[unit])
+                      }
+                  }
+                  return sb.toString()
+              }
+          }
+          EOF
+
+          # ---------- NotificationListener ----------
           cat << 'EOF' > app/src/main/java/com/loabank/app/BankNotificationListener.kt
           package com.loabank.app
 
+          import android.content.Context
           import android.media.AudioManager
           import android.media.ToneGenerator
           import android.os.Handler
@@ -171,46 +363,160 @@ jobs:
           import java.util.Locale
 
           class BankNotificationListener : NotificationListenerService(), TextToSpeech.OnInitListener {
+
+              companion object {
+                  // Danh sách package ngân hàng Việt Nam phổ biến
+                  private val BANK_PACKAGES = setOf(
+                      "com.vietcombank.mobilebanking",
+                      "com.techcombank.mobile",
+                      "vn.com.mbbank.mobile",
+                      "com.vib.mobilebanking",
+                      "com.acb.mobile",
+                      "com.sacombank.retail",
+                      "com.bidv.smartbanking",
+                      "com.agribank.mobile",
+                      "com.tpb.mobile",
+                      "com.vpbank.mobile",
+                      "com.hdbank.mobile",
+                      "com.shinhan.sbv",
+                      "com.msb.mbanking",
+                      "com.seabank.mobile",
+                      "com.ocb.mobile",
+                      "com.lienvietpostbank.lpb",
+                      "com.ncbbank.mobile",
+                      "com.bvbank.smartone",
+                      "com.cake.vn",
+                      "com.timo.vn"
+                  )
+
+                  @Volatile
+                  private var instance: BankNotificationListener? = null
+
+                  fun speakTest(context: Context) {
+                      val t = TextToSpeech(context) { status ->
+                          if (status == TextToSpeech.SUCCESS) {
+                              // đọc mẫu
+                          }
+                      }
+                      t.language = Locale("vi", "VN")
+                      t.speak("Bạn đã nhận một trăm nghìn đồng",
+                          TextToSpeech.QUEUE_FLUSH, null, "test")
+                  }
+              }
+
               private var tts: TextToSpeech? = null
               private var ready = false
               private val mainHandler = Handler(Looper.getMainLooper())
+              private val lastSpoken = mutableMapOf<String, Long>()
 
               override fun onCreate() {
                   super.onCreate()
+                  instance = this
                   tts = TextToSpeech(this, this)
               }
 
               override fun onInit(status: Int) {
                   if (status == TextToSpeech.SUCCESS) {
                       val res = tts?.setLanguage(Locale("vi", "VN"))
-                      ready = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
-                  }
-              }
-
-              override fun onNotificationPosted(sbn: StatusBarNotification?) {
-                  val text = sbn?.notification?.extras?.getCharSequence("android.text")?.toString() ?: return
-                  val amount = extractAmount(text) ?: return
-                  val say = "Nhận $amount đồng"
-
-                  mainHandler.post {
-                      val tone = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 85)
-                      tone.startTone(ToneGenerator.TONE_PROP_BEEP, 160)
-                      mainHandler.postDelayed({ tone.release() }, 220)
-
-                      if (ready) {
-                          tts?.speak(say, TextToSpeech.QUEUE_ADD, null, null)
+                      ready = res != TextToSpeech.LANG_MISSING_DATA &&
+                              res != TextToSpeech.LANG_NOT_SUPPORTED
+                      if (!ready) {
+                          // thử locale mặc định VN nếu máy không có gói vi-VN đầy đủ
+                          tts?.language = Locale("vi")
+                          ready = true
                       }
                   }
               }
 
-              private fun extractAmount(raw: String): String? {
-                  val match = Regex("""(?:\+|nhận\s*)([\d.,]+)\s*(?:đ|vnd|vnđ)?""", RegexOption.IGNORE_CASE)
-                      .find(raw) ?: return null
-                  val digits = match.groupValues[1].replace(".", "").replace(",", "")
-                  return if (digits.length >= 3) digits else null
+              override fun onNotificationPosted(sbn: StatusBarNotification?) {
+                  if (sbn == null) return
+
+                  // 1. Lọc theo package ngân hàng
+                  val pkg = sbn.packageName ?: return
+                  if (pkg !in BANK_PACKAGES) {
+                      // nếu chưa có trong whitelist, vẫn thử bắt nếu text có "NH" + số tiền
+                      val rawCheck = sbn.notification?.extras
+                          ?.getCharSequence("android.text")?.toString() ?: return
+                      if (!looksLikeBank(rawCheck)) return
+                  }
+
+                  val text = sbn.notification?.extras
+                      ?.getCharSequence("android.text")?.toString() ?: return
+
+                  val amount = extractAmount(text) ?: return
+
+                  // 2. Dedupe trong 5 giây
+                  val dedupeKey = "$pkg|$amount"
+                  val now = System.currentTimeMillis()
+                  if ((lastSpoken[dedupeKey] ?: 0L) > now - 5_000L) return
+                  lastSpoken[dedupeKey] = now
+
+                  // 3. Chuyển số thành chữ
+                  val amountWords = NumberToWords.toVietnamese(amount)
+                  val say = "Bạn đã nhận $amountWords đồng"
+
+                  mainHandler.post { speak(say) }
+              }
+
+              private fun looksLikeBank(text: String): Boolean {
+                  val keywords = listOf(
+                      "nhận", "ghi có", "biến động", "số dư", "vnd", "vnđ",
+                      "chuyển khoản", "giao dịch", "tk", "tài khoản"
+                  )
+                  return keywords.any { text.contains(it, ignoreCase = true) } &&
+                          Regex("""\d{3,}""").containsMatchIn(text)
+              }
+
+              private fun speak(text: String) {
+                  // Tiếng bíp kiểu POS
+                  val tone = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 90)
+                  tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 200)
+                  mainHandler.postDelayed({ tone.release() }, 260)
+
+                  // Đọc sau khi bíp xong một chút
+                  mainHandler.postDelayed({
+                      if (ready) {
+                          tts?.speak(text, TextToSpeech.QUEUE_ADD, null, "txn")
+                      }
+                  }, 300)
+              }
+
+              /**
+               * Bắt số tiền theo quy tắc chặt:
+               *  - Có dấu +, hoặc từ "nhận", "ghi có", "biến động tăng" gần con số
+               *  - Hoặc có đơn vị tiền (đ, vnd, vnđ, ₫)
+               *  - Loại trừ số điện thoại (bắt đầu bằng 0/+84 và dài 9-11 số)
+               */
+              private fun extractAmount(raw: String): Long? {
+                  // Ưu tiên mẫu có tiền tố rõ ràng + đơn vị tiền
+                  val strongRegex = Regex(
+                      """(?:\+|nhận|ghi có|biến động tăng|credit)[^\d]{0,15}(\d[\d.,]*)\s*(?:đ|vnd|vnđ|₫)""",
+                      RegexOption.IGNORE_CASE
+                  )
+                  // Mẫu có đơn vị tiền nhưng không cần tiền tố
+                  val weakRegex = Regex(
+                      """(\d[\d.,]*)\s*(?:đ|vnd|vnđ|₫)\b""",
+                      RegexOption.IGNORE_CASE
+                  )
+
+                  val match = strongRegex.find(raw) ?: weakRegex.find(raw) ?: return null
+                  val rawNum = match.groupValues[1]
+
+                  // Loại số điện thoại: bắt đầu bằng 0 hoặc 84, không có dấu . ,
+                  if (!rawNum.contains(".") && !rawNum.contains(",")) {
+                      if (rawNum.startsWith("0") || rawNum.startsWith("84")) {
+                          if (rawNum.length in 9..12) return null
+                      }
+                  }
+
+                  val digits = rawNum.replace(".", "").replace(",", "")
+                  if (digits.length < 3 || digits.length > 15) return null
+
+                  return digits.toLongOrNull()
               }
 
               override fun onDestroy() {
+                  instance = null
                   tts?.stop()
                   tts?.shutdown()
                   super.onDestroy()
@@ -218,14 +524,29 @@ jobs:
           }
           EOF
 
+          # Tạo wrapper nếu chưa có
           if [ ! -f "./gradlew" ]; then
-            gradle wrapper --gradle-version 8.4
+            if command -v gradle >/dev/null 2>&1; then
+              gradle wrapper --gradle-version 8.4 --distribution-type bin
+            else
+              echo "Gradle CLI không có, tải wrapper thủ công..."
+              mkdir -p gradle/wrapper
+              cat << 'WEOF' > gradle/wrapper/gradle-wrapper.properties
+          distributionBase=GRADLE_USER_HOME
+          distributionPath=wrapper/dists
+          distributionUrl=https\://services.gradle.org/distributions/gradle-8.4-bin.zip
+          networkTimeout=10000
+          validateDistributionUrl=true
+          zipStoreBase=GRADLE_USER_HOME
+          zipStorePath=wrapper/dists
+          WEOF
+            fi
           fi
 
       - name: Build Debug APK
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK Artifact
         if: success()
