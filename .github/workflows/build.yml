@@ -82,7 +82,6 @@ jobs:
           }
           dependencies {
               implementation 'androidx.core:core-ktx:1.12.0'
-              implementation 'androidx.appcompat:appcompat:1.6.1'
           }
           EOF
 
@@ -100,7 +99,7 @@ jobs:
                   android:allowBackup="false"
                   android:label="Loa Bank"
                   android:supportsRtl="true"
-                  android:theme="@style/Theme.AppCompat.Light.NoActionBar">
+                  android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
 
                   <activity
                       android:name=".MainActivity"
@@ -126,17 +125,17 @@ jobs:
           cat << 'EOF' > app/src/main/java/com/loabank/app/MainActivity.kt
           package com.loabank.app
 
+          import android.app.Activity
           import android.content.Intent
           import android.os.Bundle
           import android.provider.Settings
           import android.widget.Button
           import android.widget.LinearLayout
           import android.widget.TextView
-          import androidx.appcompat.app.AppCompatActivity
 
-          class MainActivity : AppCompatActivity() {
+          class MainActivity : Activity() {
               override fun onCreate(savedInstanceState: Bundle?) {
-                  super.onCreate()
+                  super.onCreate(savedInstanceState)
                   val layout = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
                       setPadding(64, 64, 64, 64)
