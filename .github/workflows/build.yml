@@ -25,6 +25,23 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # Tạo khóa ký cố định 1 lần duy nhất rồi lưu vào repo,
+      # các lần build sau dùng lại → cài đè cập nhật không bị xung đột
+      - name: Prepare signing keystore
+        run: |
+          if [ ! -f loabank.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore loabank.keystore \
+              -storepass loabank123 -keypass loabank123 \
+              -alias loabank -keyalg RSA -keysize 2048 -validity 36500 \
+              -dname "CN=Loa Bank, O=LoaBank, C=VN"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add loabank.keystore
+            git commit -m "Add signing keystore [skip ci]"
+            git push
+          fi
+
       - name: Prepare Android project
         run: |
           mkdir -p app/src/main/java/com/loabank/app
@@ -76,8 +93,16 @@ jobs:
                   applicationId "com.loabank.app"
                   minSdk 24
                   targetSdk 34
-                  versionCode 1
-                  versionName "1.0"
+                  versionCode (System.getenv("VERSION_CODE") ?: "1").toInteger()
+                  versionName "1.0.${System.getenv('VERSION_CODE') ?: '1'}"
+              }
+              signingConfigs {
+                  debug {
+                      storeFile file("${rootDir}/loabank.keystore")
+                      storePassword 'loabank123'
+                      keyAlias 'loabank'
+                      keyPassword 'loabank123'
+                  }
               }
               compileOptions {
                   sourceCompatibility JavaVersion.VERSION_17
@@ -526,6 +551,8 @@ jobs:
           fi
 
       - name: Build Debug APK
+        env:
+          VERSION_CODE: ${{ github.run_number }}
         run: |
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon
