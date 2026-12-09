@@ -200,6 +200,7 @@ jobs:
 
           import android.app.Activity
           import android.content.Intent
+          import android.net.Uri
           import android.os.Bundle
           import android.provider.Settings
           import android.widget.Button
@@ -222,9 +223,23 @@ jobs:
                       text = "Ứng dụng đang chạy ngầm.\n\n" +
                              "Khi có tiền vào tài khoản, Loa Bank sẽ đọc to:\n" +
                              "\"Bạn đã nhận một trăm nghìn đồng\"\n\n" +
-                             "Hãy cấp quyền đọc thông báo để app hoạt động."
+                             "Các bước thiết lập:\n" +
+                             "1. Bấm \"Mở cài đặt ứng dụng\" → ⋮ → Cho phép cài đặt bị hạn chế (Android 13+).\n" +
+                             "2. Bấm \"Bật quyền đọc thông báo\" và bật Loa Bank.\n" +
+                             "3. Tăng âm lượng media rồi bấm \"Nghe thử\"."
                       textSize = 16f
                       setPadding(0, 0, 0, 32)
+                  }
+                  val btnAppInfo = Button(this).apply {
+                      text = "⚙️ Mở cài đặt ứng dụng"
+                      setOnClickListener {
+                          startActivity(
+                              Intent(
+                                  Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                  Uri.parse("package:$packageName")
+                              )
+                          )
+                      }
                   }
                   val btn = Button(this).apply {
                       text = "🔔 Bật quyền đọc thông báo"
@@ -240,6 +255,7 @@ jobs:
                   }
                   layout.addView(title)
                   layout.addView(tv)
+                  layout.addView(btnAppInfo)
                   layout.addView(btn)
                   layout.addView(btnTest)
                   setContentView(layout)
@@ -316,7 +332,9 @@ jobs:
           cat << 'EOF' > app/src/main/java/com/loabank/app/BankNotificationListener.kt
           package com.loabank.app
 
+          import android.content.ComponentName
           import android.content.Context
+          import android.content.Intent
           import android.media.AudioManager
           import android.media.ToneGenerator
           import android.os.Handler
@@ -324,6 +342,7 @@ jobs:
           import android.service.notification.NotificationListenerService
           import android.service.notification.StatusBarNotification
           import android.speech.tts.TextToSpeech
+          import android.speech.tts.UtteranceProgressListener
           import java.util.Locale
 
           class BankNotificationListener : NotificationListenerService(), TextToSpeech.OnInitListener {
@@ -352,11 +371,37 @@ jobs:
                       "com.timo.vn"
                   )
 
+                  // Chờ TTS khởi tạo xong rồi mới đọc
                   fun speakTest(context: Context) {
-                      val t = TextToSpeech(context) { }
-                      t.language = Locale("vi", "VN")
-                      t.speak("Bạn đã nhận một trăm nghìn đồng",
-                          TextToSpeech.QUEUE_FLUSH, null, "test")
+                      val appCtx = context.applicationContext
+                      var t: TextToSpeech? = null
+                      t = TextToSpeech(appCtx) { status ->
+                          if (status != TextToSpeech.SUCCESS) {
+                              t?.shutdown()
+                              return@TextToSpeech
+                          }
+                          val r = t?.setLanguage(Locale("vi", "VN"))
+                          if (r == TextToSpeech.LANG_MISSING_DATA ||
+                              r == TextToSpeech.LANG_NOT_SUPPORTED) {
+                              // Máy chưa có giọng tiếng Việt → mở màn hình cài đặt dữ liệu giọng
+                              appCtx.startActivity(
+                                  Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)
+                                      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                              )
+                              t?.shutdown()
+                              return@TextToSpeech
+                          }
+                          t?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                              override fun onStart(utteranceId: String?) {}
+                              override fun onDone(utteranceId: String?) { t?.shutdown() }
+                              @Deprecated("Deprecated in Java")
+                              override fun onError(utteranceId: String?) { t?.shutdown() }
+                          })
+                          t?.speak(
+                              "Bạn đã nhận một trăm nghìn đồng",
+                              TextToSpeech.QUEUE_FLUSH, null, "test"
+                          )
+                      }
                   }
               }
 
@@ -371,27 +416,39 @@ jobs:
               }
 
               override fun onInit(status: Int) {
-                  if (status == TextToSpeech.SUCCESS) {
-                      val res = tts?.setLanguage(Locale("vi", "VN"))
-                      ready = res != TextToSpeech.LANG_MISSING_DATA &&
-                              res != TextToSpeech.LANG_NOT_SUPPORTED
-                      if (!ready) {
-                          tts?.language = Locale("vi")
-                          ready = true
-                      }
-                  }
+                  if (status != TextToSpeech.SUCCESS) return
+                  val res = tts?.setLanguage(Locale("vi", "VN"))
+                  ready = res != TextToSpeech.LANG_MISSING_DATA &&
+                          res != TextToSpeech.LANG_NOT_SUPPORTED
+              }
+
+              // Tự kết nối lại khi hệ thống ngắt service
+              override fun onListenerDisconnected() {
+                  super.onListenerDisconnected()
+                  requestRebind(ComponentName(this, BankNotificationListener::class.java))
               }
 
               override fun onNotificationPosted(sbn: StatusBarNotification?) {
                   if (sbn == null) return
                   val pkg = sbn.packageName ?: return
-                  if (pkg !in BANK_PACKAGES) {
-                      val rawCheck = sbn.notification?.extras
-                          ?.getCharSequence("android.text")?.toString() ?: return
-                      if (!looksLikeBank(rawCheck)) return
-                  }
-                  val text = sbn.notification?.extras
-                      ?.getCharSequence("android.text")?.toString() ?: return
+                  val e = sbn.notification?.extras ?: return
+
+                  // Gộp mọi trường nội dung vì mỗi app ngân hàng để ở một chỗ khác nhau
+                  val text = listOf(
+                      "android.title", "android.text", "android.bigText", "android.subText"
+                  ).mapNotNull { e.getCharSequence(it)?.toString() }
+                      .joinToString(" ")
+                  if (text.isBlank()) return
+
+                  if (pkg !in BANK_PACKAGES && !looksLikeBank(text)) return
+
+                  // Bỏ qua giao dịch trừ tiền
+                  if (Regex(
+                          """(^|\s)-\s?\d|ghi nợ|trừ tiền|chuyển đi""",
+                          RegexOption.IGNORE_CASE
+                      ).containsMatchIn(text)
+                  ) return
+
                   val amount = extractAmount(text) ?: return
                   val dedupeKey = "$pkg|$amount"
                   val now = System.currentTimeMillis()
@@ -495,11 +552,13 @@ jobs:
             ### 📥 Cách cài đặt
             1. Tải file `LoaBank-v1.0-build*.apk` bên dưới.
             2. Mở trên điện thoại → cho phép "Cài đặt từ nguồn không xác định".
-            3. Mở app → bật quyền đọc thông báo → bấm "🔊 Nghe thử".
+            3. Vào Cài đặt → Ứng dụng → Loa Bank → ⋮ → "Cho phép cài đặt bị hạn chế" (Android 13+).
+            4. Mở app → bật quyền đọc thông báo → bấm "🔊 Nghe thử".
 
             ### ✨ Tính năng
             - Đọc số tiền khi có thông báo ngân hàng: *"Bạn đã nhận một trăm nghìn đồng"*
             - Có tiếng bíp kiểu máy POS trước khi đọc
+            - Bỏ qua giao dịch trừ tiền
             - Icon loa phát ra $$$
           files: |
             out/LoaBank-v1.0-build${{ github.run_number }}.apk
